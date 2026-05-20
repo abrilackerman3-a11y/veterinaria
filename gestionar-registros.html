@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gestionar Registros - Patitas Sanas</title>
+    <link href="https://fonts.googleapis.com/css2?family=Nunito+Sans:wght@400;600;700&family=IBM+Plex+Sans:wght@500;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #012b81;
+            --secondary: #3CCAFF;
+            --accent: #FF9B1B;
+            --bg: #f4f6f9;
+            --white: #ffffff;
+            --text: #292faa;
+            --success: #27ae60;
+            --danger: #e74c3c;
+            --warning: #f39c12;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Nunito Sans', sans-serif; background-color: var(--bg); color: var(--text); }
+        h1, h2, h3 { font-family: 'IBM Plex Sans', sans-serif; color: var(--primary); }
+
+        /* SIDEBAR */
+        .wrapper { display: flex; min-height: 100vh; }
+        .sidebar {
+            width: 260px;
+            background-color: var(--primary);
+            color: white;
+            padding: 30px 20px;
+            position: fixed;
+            height: 100%;
+            box-shadow: 2px 0 10px rgba(0,0,0,0.1);
+        }
+        .sidebar h2 { font-size: 1.5rem; margin-bottom: 40px; color: white; border-bottom: 1px solid rgba(255,255,255,0.2); padding-bottom: 10px; }
+        .sidebar h2 span { color: var(--accent); }
+        .nav-menu { list-style: none; }
+        .nav-menu a {
+            color: white;
+            text-decoration: none;
+            display: block;
+            padding: 12px;
+            margin-bottom: 10px;
+            border-radius: 8px;
+            transition: 0.3s;
+            font-weight: 600;
+        }
+        .nav-menu a:hover, .nav-menu a.active { background: rgba(255,255,255,0.1); color: var(--secondary); }
+
+        /* MAIN */
+        .main-content { margin-left: 260px; width: calc(100% - 260px); padding: 30px; }
+        .header-main { display: flex; justify-content: space-between; align-items: center; margin-bottom: 30px; }
+        .btn-logout { color: var(--danger); font-weight: 700; text-decoration: none; border: 1px solid var(--danger); padding: 5px 15px; border-radius: 5px; }
+
+        /* PANEL */
+        .panel { background: var(--white); padding: 25px; border-radius: 15px; box-shadow: 0 4px 10px rgba(0,0,0,0.05); margin-bottom: 25px; }
+        .panel-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; flex-wrap: wrap; gap: 10px; }
+
+        /* SELECTOR DE TABLA */
+        .tabla-selector { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+        .tabla-selector select {
+            padding: 10px 15px;
+            border: 1px solid #ccc;
+            border-radius: 8px;
+            font-family: inherit;
+            font-size: 1rem;
+            color: var(--text);
+            background: #fff;
+            min-width: 200px;
+        }
+        .tabla-selector select:focus { outline: none; border-color: var(--secondary); }
+
+        .btn-action {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 700;
+            font-family: inherit;
+            font-size: 0.95rem;
+            transition: 0.3s;
+            color: white;
+        }
+        .btn-load { background: var(--primary); }
+        .btn-load:hover { background: #01409e; }
+        .btn-delete { background: var(--danger); padding: 6px 14px; font-size: 0.85rem; }
+        .btn-delete:hover { background: #c0392b; }
+
+        /* BADGE CONTADOR */
+        .badge {
+            background: var(--secondary);
+            color: var(--primary);
+            font-size: 0.8rem;
+            font-weight: 700;
+            padding: 3px 10px;
+            border-radius: 20px;
+            margin-left: 8px;
+        }
+
+        /* TABLA */
+        .table-wrap { overflow-x: auto; }
+        table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+        thead tr { background: var(--primary); color: white; }
+        thead th { padding: 12px 15px; text-align: left; font-weight: 600; white-space: nowrap; }
+        tbody tr { border-bottom: 1px solid #eee; transition: background 0.2s; }
+        tbody tr:hover { background: #f0f4ff; }
+        tbody td { padding: 12px 15px; color: #444; white-space: nowrap; max-width: 200px; overflow: hidden; text-overflow: ellipsis; }
+        .null-val { color: #bbb; font-style: italic; font-size: 0.85rem; }
+
+        /* ESTADOS */
+        .status-msg {
+            padding: 12px 18px;
+            border-radius: 8px;
+            font-weight: 600;
+            margin-bottom: 15px;
+            display: none;
+            font-size: 0.95rem;
+        }
+        .status-msg.show { display: block; }
+        .status-msg.success { background: #eafaf1; color: var(--success); border-left: 4px solid var(--success); }
+        .status-msg.error { background: #fdf0ed; color: var(--danger); border-left: 4px solid var(--danger); }
+        .status-msg.info { background: #eaf4fe; color: var(--primary); border-left: 4px solid var(--secondary); }
+
+        .empty-state { text-align: center; padding: 40px; color: #aaa; font-size: 1rem; }
+        .empty-state span { font-size: 2.5rem; display: block; margin-bottom: 10px; }
+
+        /* MODAL CONFIRMACIÓN */
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.5);
+            z-index: 999;
+            justify-content: center;
+            align-items: center;
+        }
+        .modal-overlay.show { display: flex; }
+        .modal-box {
+            background: white;
+            border-radius: 15px;
+            padding: 30px;
+            max-width: 400px;
+            width: 90%;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+        }
+        .modal-box h3 { color: var(--danger); margin-bottom: 12px; }
+        .modal-box p { color: #555; font-size: 0.95rem; margin-bottom: 20px; line-height: 1.5; }
+        .modal-actions { display: flex; gap: 10px; justify-content: flex-end; }
+        .btn-cancel {
+            padding: 10px 20px;
+            border: 1px solid #ccc;
+            border-radius: 8px;
+            background: white;
+            cursor: pointer;
+            font-family: inherit;
+            font-weight: 600;
+            color: #555;
+            transition: 0.2s;
+        }
+        .btn-cancel:hover { background: #f5f5f5; }
+        .btn-confirm-delete {
+            padding: 10px 20px;
+            background: var(--danger);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-family: inherit;
+            font-weight: 700;
+            transition: 0.2s;
+        }
+        .btn-confirm-delete:hover { background: #c0392b; }
+
+        /* CHIPS DE TABLAS */
+        .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 20px; }
+        .chip {
+            padding: 6px 14px;
+            border-radius: 20px;
+            background: #eef1fa;
+            color: var(--primary);
+            font-size: 0.85rem;
+            font-weight: 600;
+            cursor: pointer;
+            border: 2px solid transparent;
+            transition: 0.2s;
+        }
+        .chip:hover { border-color: var(--secondary); }
+        .chip.active { background: var(--primary); color: white; border-color: var(--primary); }
+
+        @media (max-width: 1024px) {
+            .sidebar { width: 70px; padding: 20px 10px; }
+            .sidebar h2 { display: none; }
+            .main-content { margin-left: 70px; width: calc(100% - 70px); }
+            .nav-menu a { text-align: center; font-size: 0.75rem; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="wrapper">
+    <aside class="sidebar">
+        <h2>Patitas<span>Sanas</span></h2>
+        <ul class="nav-menu">
+            <li><a href="dashboard-recepcion.html">📅 Agenda y Caja</a></li>
+            <li><a href="citas.html">➕ Nueva Cita</a></li>
+            <li><a href="dashboard-vet.html">🩺 Panel Vet</a></li>
+            <li><a href="gestionar-registros.html" class="active">🗑️ Gestionar Registros</a></li>
+        </ul>
+    </aside>
+
+    <main class="main-content">
+        <div class="header-main">
+            <div>
+                <h1>Gestionar Registros</h1>
+                <p>Consulta y elimina registros de la base de datos</p>
+            </div>
+            <a href="login.html" class="btn-logout">Cerrar Sesión</a>
+        </div>
+
+        <!-- SELECTOR -->
+        <div class="panel">
+            <div class="panel-header">
+                <h2>Selecciona una tabla</h2>
+            </div>
+
+            <div class="chips">
+                <div class="chip" onclick="seleccionarTabla('agenda')">📅 agenda</div>
+                <div class="chip" onclick="seleccionarTabla('cita')">🩺 cita</div>
+                <div class="chip" onclick="seleccionarTabla('desparasitacion')">💊 desparasitacion</div>
+                <div class="chip" onclick="seleccionarTabla('empleado')">👤 empleado</div>
+                <div class="chip" onclick="seleccionarTabla('mascota')">🐾 mascota</div>
+                <div class="chip" onclick="seleccionarTabla('recepcionista')">🗂️ recepcionista</div>
+                <div class="chip" onclick="seleccionarTabla('servicio')">⚙️ servicio</div>
+                <div class="chip" onclick="seleccionarTabla('tiene')">🔗 tiene</div>
+                <div class="chip" onclick="seleccionarTabla('tutor')">🧑 tutor</div>
+                <div class="chip" onclick="seleccionarTabla('vacuna')">💉 vacuna</div>
+                <div class="chip" onclick="seleccionarTabla('veterinario')">🩺 veterinario</div>
+            </div>
+
+            <div class="tabla-selector">
+                <select id="tablaSelect">
+                    <option value="">— elige una tabla —</option>
+                    <option value="agenda">agenda</option>
+                    <option value="cita">cita</option>
+                    <option value="desparasitacion">desparasitacion</option>
+                    <option value="empleado">empleado</option>
+                    <option value="mascota">mascota</option>
+                    <option value="recepcionista">recepcionista</option>
+                    <option value="servicio">servicio</option>
+                    <option value="tiene">tiene</option>
+                    <option value="tutor">tutor</option>
+                    <option value="vacuna">vacuna</option>
+                    <option value="veterinario">veterinario</option>
+                </select>
+                <button class="btn-action btn-load" onclick="cargarRegistros()">🔍 Cargar registros</button>
+            </div>
+        </div>
+
+        <!-- RESULTADOS -->
+        <div class="panel" id="panelResultados" style="display:none;">
+            <div class="panel-header">
+                <h2 id="tituloTabla">Registros</h2>
+                <button class="btn-action btn-load" onclick="cargarRegistros()" style="font-size:0.85rem; padding:8px 15px;">↺ Recargar</button>
+            </div>
+
+            <div id="statusMsg" class="status-msg"></div>
+
+            <div class="table-wrap">
+                <table id="tablaRegistros">
+                    <thead id="tablaHead"></thead>
+                    <tbody id="tablaCuerpo"></tbody>
+                </table>
+            </div>
+        </div>
+    </main>
+</div>
+
+<!-- MODAL -->
+<div class="modal-overlay" id="modalOverlay">
+    <div class="modal-box">
+        <h3>⚠️ Confirmar eliminación</h3>
+        <p id="modalTexto">¿Estás seguro de que deseas eliminar este registro? Esta acción no se puede deshacer.</p>
+        <div class="modal-actions">
+            <button class="btn-cancel" onclick="cerrarModal()">Cancelar</button>
+            <button class="btn-confirm-delete" id="btnConfirmar">Sí, eliminar</button>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script>
+    const SUPABASE_URL = 'https://glszipyftpwxrgkbaaye.supabase.co';
+    const SUPABASE_KEY = 'sb_publishable_LkbxNJyDY9GGvl6Auc0egw_iguKTWkF';
+    const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+    let registros = [];
+    let columnas = [];
+    let tablaActual = '';
+
+    function seleccionarTabla(nombre) {
+        document.getElementById('tablaSelect').value = nombre;
+        document.querySelectorAll('.chip').forEach(c => c.classList.remove('active'));
+        event.target.classList.add('active');
+        cargarRegistros();
+    }
+
+    function mostrarStatus(msg, tipo) {
+        const el = document.getElementById('statusMsg');
+        el.textContent = msg;
+        el.className = 'status-msg show ' + tipo;
+        if (tipo === 'success') setTimeout(() => el.classList.remove('show'), 4000);
+    }
+
+    async function cargarRegistros() {
+        const tabla = document.getElementById('tablaSelect').value;
+        if (!tabla) { alert('Por favor selecciona una tabla primero.'); return; }
+
+        tablaActual = tabla;
+        mostrarStatus('Cargando registros...', 'info');
+        document.getElementById('panelResultados').style.display = 'block';
+        document.getElementById('tituloTabla').innerHTML = `Tabla: <span style="color:var(--accent)">${tabla}</span>`;
+        document.getElementById('tablaHead').innerHTML = '';
+        document.getElementById('tablaCuerpo').innerHTML = `<tr><td colspan="20" style="text-align:center;padding:30px;color:#aaa;">Cargando...</td></tr>`;
+
+        const { data, error } = await sb.from(tabla).select('*').limit(200);
+
+        if (error) {
+            mostrarStatus('Error al cargar: ' + error.message, 'error');
+            document.getElementById('tablaCuerpo').innerHTML = '';
+            return;
+        }
+
+        registros = data || [];
+        columnas = registros.length > 0 ? Object.keys(registros[0]) : [];
+
+        document.getElementById('tituloTabla').innerHTML = `Tabla: <span style="color:var(--accent)">${tabla}</span> <span class="badge">${registros.length} registros</span>`;
+
+        if (registros.length === 0) {
+            mostrarStatus('', '');
+            document.getElementById('tablaHead').innerHTML = '';
+            document.getElementById('tablaCuerpo').innerHTML = `<tr><td><div class="empty-state"><span>📭</span>Esta tabla no tiene registros.</div></td></tr>`;
+            return;
+        }
+
+        // Encabezados
+        document.getElementById('tablaHead').innerHTML = '<tr>' +
+            columnas.map(c => `<th>${c}</th>`).join('') +
+            '<th style="text-align:center;">Acción</th></tr>';
+
+        // Filas
+        document.getElementById('tablaCuerpo').innerHTML = registros.map((row, i) => {
+            const celdas = columnas.map(c =>
+                `<td title="${row[c] ?? ''}">${row[c] !== null && row[c] !== undefined ? row[c] : '<span class="null-val">null</span>'}</td>`
+            ).join('');
+            return `<tr id="fila-${i}">${celdas}<td style="text-align:center;">
+                <button class="btn-action btn-delete" onclick="pedirConfirmacion(${i})">🗑️ Eliminar</button>
+            </td></tr>`;
+        }).join('');
+
+        mostrarStatus('', '');
+    }
+
+    function pedirConfirmacion(index) {
+        const row = registros[index];
+        const pk = columnas[0];
+        const preview = columnas.slice(0, 3).map(c => `<b>${c}:</b> ${row[c]}`).join(' | ');
+        document.getElementById('modalTexto').innerHTML = `¿Seguro que quieres eliminar este registro?<br><br><small style="color:#555;">${preview}</small>`;
+        document.getElementById('btnConfirmar').onclick = () => eliminarRegistro(index);
+        document.getElementById('modalOverlay').classList.add('show');
+    }
+
+    function cerrarModal() {
+        document.getElementById('modalOverlay').classList.remove('show');
+    }
+
+    async function eliminarRegistro(index) {
+        cerrarModal();
+        const row = registros[index];
+        const pk = columnas[0];
+        const pkVal = row[pk];
+
+        mostrarStatus('Eliminando registro...', 'info');
+
+        const { error } = await sb.from(tablaActual).delete().eq(pk, pkVal);
+
+        if (error) {
+            mostrarStatus('Error al eliminar: ' + error.message, 'error');
+            return;
+        }
+
+        mostrarStatus(`✅ Registro eliminado correctamente (${pk} = ${pkVal}). Recargando tabla...`, 'success');
+        await cargarRegistros();
+    }
+</script>
+
+</body>
+</html>
